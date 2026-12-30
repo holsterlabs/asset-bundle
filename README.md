@@ -47,7 +47,10 @@ Metadata must be outside the public directory. Roots are explicit allowlists of
 **public resources only**: their entire contents become accessible through a symlink.
 Never register a package root containing PHP source or configuration. The processor
 rejects source paths and CSS references escaping their allowed root, including through
-symlinks. File paths are filesystem paths relative to the project, or absolute paths;
+symlinks. Use `@name/path` to resolve local CSS and JavaScript files under a configured
+root. The name must match a key in `hl_assets.roots` and any explicit `root` option.
+Relative CSS imports and URLs still resolve from the stylesheet directory.
+Project-relative and absolute filesystem paths remain supported;
 they are not web URLs or Symfony routes. Use UTF-8 CSS source files.
 
 The web/PHP user needs write permissions for output, publication and metadata directories.
@@ -58,9 +61,9 @@ failure raises an explicit exception instead of silently copying an entire resou
 
 ```twig
 {% block register_assets %}
-    {% do add_css('vendor/myExt/Resources/assets/css/any.css') %}
-    {% do add_js('assets/js/jquery.js', {library: true, priority: 100}) %}
-    {% do add_js('assets/js/plugin.js', {library: true, priority: 50}) %}
+    {% do add_css('@my_extension/css/any.css') %}
+    {% do add_js('@app/js/jquery.js', {library: true, priority: 100}) %}
+    {% do add_js('@app/js/plugin.js', {library: true, priority: 50}) %}
     {% do add_js('assets/js/editor.js', {standalone: true, priority: 10}) %}
     {% do add_js('assets/js/app.js') %}
     {% do add_js('App.start();', {inline: true}) %}

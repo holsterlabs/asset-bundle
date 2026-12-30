@@ -76,6 +76,11 @@ final class AssetProcessor
             }
             $minifierKey = $minify ? $this->minifier->getCacheKey() : null;
             $resolvedRoots = array_map(static fn (string $root): string|false => realpath($root), $this->roots);
+            foreach ($assets as $index => $asset) {
+                if (!$asset['options']['inline'] && str_starts_with($asset['source'], '@')) {
+                    $assets[$index] = $this->resolveNamedSource($asset);
+                }
+            }
             $cacheAssets = $assets;
             foreach ($cacheAssets as &$cacheAsset) {
                 // CSP nonces change per response but do not change generated file contents.
@@ -274,6 +279,25 @@ final class AssetProcessor
         usort($matches, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
 
         return $matches[0] ?? throw new \InvalidArgumentException('Asset is outside the configured roots: '.$path);
+    }
+
+    private function resolveNamedSource(array $asset): array
+    {
+        $path = $asset['source'];
+        if (!preg_match('~^@([^/]+)/(.+)$~D', $path, $matches)) {
+            throw new \InvalidArgumentException('Expected @root/path for asset: '.$path);
+        }
+        [, $name, $relative] = $matches;
+        $root = $this->roots[$name] ?? throw new \InvalidArgumentException('Unknown asset root: '.$name);
+        $selected = $asset['options']['root'] ?? null;
+        if ($selected !== null && $selected !== $name) {
+            throw new \InvalidArgumentException("Conflicting asset roots: $name and $selected");
+        }
+
+        $asset['source'] = $root.'/'.$relative;
+        $asset['options']['root'] = $name;
+
+        return $asset;
     }
 
     private function source(string $path): string

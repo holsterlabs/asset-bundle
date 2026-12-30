@@ -38,6 +38,39 @@ final class AssetBundleTest extends TestCase
         (new Filesystem())->remove($this->directory);
     }
 
+    public function testNamedSources(): void
+    {
+        file_put_contents($this->directory.'/resources/css/main.css', 'body { color: red }');
+        file_put_contents($this->directory.'/resources/main.js', 'hello();');
+        $this->collector->addCss('@test/css/main.css');
+        $this->collector->addJs('@test/main.js');
+        self::assertStringContainsString('red', file_get_contents($this->outputs($this->collector->renderCss())[0]));
+        self::assertStringContainsString('hello', file_get_contents($this->outputs($this->collector->renderJs())[0]));
+    }
+
+    public function testUnknownNamedRoot(): void
+    {
+        $this->collector->addCss('@missing/main.css');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unknown asset root: missing');
+        $this->collector->renderCss();
+    }
+
+    public function testNamedSourceCannotEscapeIntoAnotherRoot(): void
+    {
+        mkdir($this->directory.'/other');
+        file_put_contents($this->directory.'/other/main.js', 'hello();');
+        $processor = new AssetProcessor($this->directory, 'public', 'public/processed', 'public/_assets', 'cache', [
+            'app' => 'resources',
+            'other' => 'other',
+        ]);
+        $collector = new AssetCollector($processor);
+        $collector->addJs('@app/../other/main.js');
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Asset is outside the configured roots');
+        $collector->renderJs();
+    }
+
     public function testPriorityLibrariesStandaloneDeduplicationAndReset(): void
     {
         $this->collector->addJs('normal();', ['inline' => true]);

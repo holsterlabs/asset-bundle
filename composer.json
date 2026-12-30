@@ -3,7 +3,7 @@
     "description": "On-demand CSS and JavaScript collection, bundling and resource publishing for Symfony",
     "type": "symfony-bundle",
     "license": "proprietary",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "require": {
         "php": ">=8.2",
         "matthiasmullie/minify": "^1.3",
